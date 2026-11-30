@@ -188,7 +188,7 @@ def parse_selected_custom_products(post_data, products):
     }
 
 
-@permission_required("juntagrico_custom_sub.subscriptioncontent_view")
+@permission_required("juntagrico_custom_sub.view_subscriptioncontent")
 def list_content_changes(request):
     changedlist = []
     subscriptions_list = Subscription.objects.active().filter(custom__isnull=False)
@@ -201,7 +201,7 @@ def list_content_changes(request):
     })
 
 
-@permission_required("juntagrico_custom_sub.subscriptioncontent_change")
+@permission_required("juntagrico_custom_sub.change_subscriptioncontent")
 def activate_future_content(request, subscription_id):
     subscription = get_object_or_404(Subscription, id=subscription_id)
     for content in subscription.custom.products.all():
