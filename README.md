@@ -17,7 +17,7 @@ The extension also creates depot lists and packing lists that describe which pro
 ## Installation
 
 
-Install juntagrico-badge via `pip`
+Install juntagrico-custom-sub via `pip`
 
     $ pip install juntagrico-custom-sub
 
