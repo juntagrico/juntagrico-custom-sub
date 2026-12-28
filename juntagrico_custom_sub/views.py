@@ -8,10 +8,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from juntagrico import views_subscription
 from juntagrico.entity.subtypes import SubscriptionType
 from juntagrico.views import subscription as subscription_view
-from juntagrico.mailer import adminnotification
 from juntagrico.view_decorators import signup_session, primary_member_of_subscription, \
     primary_member_of_subscription_of_part
-from juntagrico.entity.subs import Subscription, SubscriptionPart
+from juntagrico.entity.subs import Subscription
 from juntagrico.util import return_to_previous_location
 
 from juntagrico_custom_sub.entity.product import Product
@@ -24,15 +23,16 @@ from juntagrico_custom_sub.util.sub_content import new_content_valid
 logger = logging.getLogger(__name__)
 
 
-@primary_member_of_subscription
-def cancel_part(request, part_id, subscription_id):
+@primary_member_of_subscription_of_part
+def cancel_part(request, part):
     """
     Overriden from core to redirect to the content change page
     """
-    part = get_object_or_404(SubscriptionPart, subscription__id=subscription_id, id=part_id)
-    part.cancel()
-    adminnotification.subpart_canceled(part)
-    return redirect("content_edit", subscription_id=subscription_id)
+    result = views_subscription.cancel_part(request, part_id=part.id)
+    # the content only needs to be adjusted if other regular parts remain
+    if not part.is_extra and part.subscription.future_parts.is_normal().exists():
+        return redirect("content_edit", subscription_id=part.subscription.id)
+    return result
 
 
 @primary_member_of_subscription_of_part
@@ -63,7 +63,11 @@ def subscription_select_content(request, subscription_id):
     subscription = get_object_or_404(Subscription, id=subscription_id)
     subContent = SubscriptionContent.objects.get(subscription=subscription)
 
-    fut_subs_types = count_subs_sizes(subscription.active_and_future_parts)
+    # canceled parts don't count towards the future content, unless the entire subscription is canceled
+    future_parts = subscription.future_parts
+    if not future_parts.exists():
+        future_parts = subscription.active_and_future_parts
+    fut_subs_types = count_subs_sizes(future_parts)
 
     total_units = sum(
         sub_type.bundle.product_sizes.aggregate(units=Sum('units'))['units'] * amount
